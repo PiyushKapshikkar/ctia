@@ -1,0 +1,66 @@
+name: Daily CTI Report
+
+on:
+  schedule:
+    - cron: '0 7 * * *'   # Runs every day at 07:00 UTC
+  workflow_dispatch:        # Also triggerable manually from GitHub UI
+
+jobs:
+  run-ctia:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Create config.yaml from GitHub Secrets
+        run: |
+          cat > config.yaml << 'EOF'
+          apis:
+            otx:
+              key: "${{ secrets.OTX_KEY }}"
+              base_url: "https://otx.alienvault.com"
+              lookback_days: 1
+            urlhaus:
+              key: "${{ secrets.URLHAUS_KEY }}"
+            abuseipdb:
+              key: "${{ secrets.ABUSEIPDB_KEY }}"
+              confidence_min: 90
+              limit: 500
+            virustotal:
+              key: "${{ secrets.VT_KEY }}"
+              rate_limit_per_min: 4
+              daily_limit: 500
+          settings:
+            db_path: "data/iocs.db"
+            report_dir: "reports/"
+            log_dir: "logs/"
+            log_level: "INFO"
+            severity_high: 7
+            severity_medium: 4
+          EOF
+
+      - name: Create required directories
+        run: mkdir -p data reports logs
+
+      - name: Run CTI Aggregator
+        run: python ctia.py run
+
+      - name: Commit and push daily report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add reports/ data/
+          git diff --staged --quiet || git commit -m "chore: daily CTI report $(date +%Y-%m-%d)"
+          git push

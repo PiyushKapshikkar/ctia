@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CTIA Threat Intelligence Report — {{ date }}</title>
+  <style>
+    /* ── Reset & base ─────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                   Oxygen, Ubuntu, sans-serif;
+      background: #0d1117;
+      color: #c9d1d9;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ── Header ────────────────────────────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #0d1b2a 0%, #152a3c 60%, #1a3a4e 100%);
+      border-bottom: 2px solid #00b4d8;
+      padding: 28px 40px;
+    }
+    header h1 {
+      font-size: 26px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+    }
+    header h1 span { color: #00b4d8; }
+    .header-meta {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #8b949e;
+    }
+    .badge {
+      display: inline-block;
+      background: #00b4d8;
+      color: #0d1117;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 12px;
+      margin-right: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Layout wrapper ────────────────────────────────────────────────── */
+    main { max-width: 1400px; margin: 0 auto; padding: 30px 40px; }
+
+    /* ── Summary cards ─────────────────────────────────────────────────── */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+    @media (max-width: 768px) {
+      .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 20px 24px;
+      text-align: center;
+      transition: border-color 0.2s;
+    }
+    .card:hover { border-color: #00b4d8; }
+    .card .card-number {
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .card .card-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #8b949e;
+    }
+    .card.total  .card-number { color: #e6edf3; }
+    .card.high   .card-number { color: #f85149; }
+    .card.medium .card-number { color: #d29922; }
+    .card.low    .card-number { color: #3fb950; }
+
+    /* ── Section headings ──────────────────────────────────────────────── */
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #e6edf3;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #21262d;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot-high   { background: #f85149; }
+    .dot-medium { background: #d29922; }
+    .dot-low    { background: #3fb950; }
+    .dot-all    { background: #00b4d8; }
+
+    /* ── IOC Table ─────────────────────────────────────────────────────── */
+    .table-wrapper { overflow-x: auto; margin-bottom: 40px; border-radius: 8px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #161b22;
+      border: 1px solid #30363d;
+    }
+    thead {
+      background: #1c2128;
+    }
+    thead th {
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #8b949e;
+      border-bottom: 1px solid #30363d;
+      white-space: nowrap;
+    }
+    tbody tr {
+      border-bottom: 1px solid #21262d;
+      transition: background 0.15s;
+    }
+    tbody tr:hover { background: #1c2128; }
+    tbody td {
+      padding: 9px 14px;
+      vertical-align: middle;
+      word-break: break-all;
+      max-width: 280px;
+    }
+
+    /* ── Row color coding by severity ──────────────────────────────────── */
+    tr.sev-high   { background-color: rgba(248, 81, 73, 0.07); }
+    tr.sev-medium { background-color: rgba(210, 153, 34, 0.07); }
+    tr.sev-low    { background-color: rgba(63, 185, 80, 0.06); }
+
+    /* ── Severity pill ─────────────────────────────────────────────────── */
+    .sev-pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .sev-pill.high   { background: rgba(248, 81, 73, 0.2);  color: #f85149; }
+    .sev-pill.medium { background: rgba(210, 153, 34, 0.2); color: #d29922; }
+    .sev-pill.low    { background: rgba(63, 185, 80, 0.2);  color: #3fb950; }
+
+    /* ── Type badge ────────────────────────────────────────────────────── */
+    .type-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .type-ip     { background: rgba(0, 180, 216, 0.15); color: #00b4d8; }
+    .type-domain { background: rgba(139, 92, 246, 0.15); color: #a78bfa; }
+    .type-hash   { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+    .type-url    { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+
+    /* ── Tag chips ─────────────────────────────────────────────────────── */
+    .tag-list { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tag-chip {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 10px;
+      font-size: 10px;
+      background: #21262d;
+      color: #8b949e;
+      border: 1px solid #30363d;
+    }
+
+    /* ── VT ratio ──────────────────────────────────────────────────────── */
+    .vt-ratio { font-family: monospace; font-size: 13px; }
+    .vt-danger { color: #f85149; }
+    .vt-clean  { color: #3fb950; }
+
+    /* ── Empty state ───────────────────────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 30px;
+      color: #484f58;
+      font-style: italic;
+    }
+
+    /* ── Footer ─────────────────────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid #21262d;
+      padding: 20px 40px;
+      text-align: center;
+      font-size: 12px;
+      color: #484f58;
+    }
+    footer a { color: #00b4d8; text-decoration: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>
+    <span>⚡ CTIA</span> — Automated Threat Intelligence Report
+  </h1>
+  <div class="header-meta">
+    <span class="badge">SOC</span>
+    <span class="badge">Threat Intel</span>
+    Report Date: <strong style="color:#c9d1d9">{{ date }}</strong>
+    &nbsp;·&nbsp;
+    Generated: {{ generated_at }}
+  </div>
+</header>
+
+<main>
+
+  <!-- ── Summary Cards ─────────────────────────────────────────────────── -->
+  <div class="summary-grid" style="margin-top:24px">
+    <div class="card total">
+      <div class="card-number">{{ summary.total }}</div>
+      <div class="card-label">Total IOCs</div>
+    </div>
+    <div class="card high">
+      <div class="card-number">{{ summary.high }}</div>
+      <div class="card-label">High Severity (7-10)</div>
+    </div>
+    <div class="card medium">
+      <div class="card-number">{{ summary.medium }}</div>
+      <div class="card-label">Medium Severity (4-6)</div>
+    </div>
+    <div class="card low">
+      <div class="card-number">{{ summary.low }}</div>
+      <div class="card-label">Low Severity (1-3)</div>
+    </div>
+  </div>
+
+  <!-- ── High Severity Table ───────────────────────────────────────────── -->
+  {% macro ioc_table(iocs, tier) %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Indicator</th>
+          <th>Type</th>
+          <th>Severity</th>
+          <th>VT Ratio</th>
+          <th>Country</th>
+          <th>Sources</th>
+          <th>Tags</th>
+          <th>First Seen</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if iocs %}
+          {% for ioc in iocs %}
+            {% if ioc.severity is not none and ioc.severity >= 7 %}
+              {% set row_class = "sev-high" %}
+              {% set pill_class = "high" %}
+            {% elif ioc.severity is not none and ioc.severity >= 4 %}
+              {% set row_class = "sev-medium" %}
+              {% set pill_class = "medium" %}
+            {% else %}
+              {% set row_class = "sev-low" %}
+              {% set pill_class = "low" %}
+            {% endif %}
+            <tr class="{{ row_class }}">
+              <td style="font-family:monospace;font-size:12px">{{ ioc.ioc }}</td>
+              <td>
+                <span class="type-tag type-{{ ioc.type }}">{{ ioc.type }}</span>
+              </td>
+              <td>
+                <span class="sev-pill {{ pill_class }}">{{ ioc.severity or '–' }}</span>
+              </td>
+              <td>
+                {% if ioc.vt_ratio %}
+                  {% set parts = ioc.vt_ratio.split('/') %}
+                  {% if parts|length == 2 and parts[0]|int > 0 %}
+                    <span class="vt-ratio vt-danger">{{ ioc.vt_ratio }}</span>
+                  {% else %}
+                    <span class="vt-ratio vt-clean">{{ ioc.vt_ratio }}</span>
+                  {% endif %}
+                {% else %}
+                  <span style="color:#484f58">N/A</span>
+                {% endif %}
+              </td>
+              <td>{{ ioc.country or '–' }}</td>
+              <td>
+                <div class="tag-list">
+                  {% for src in (ioc.sources or []) %}
+                    <span class="tag-chip" style="color:#00b4d8;border-color:#00b4d8">{{ src }}</span>
+                  {% else %}
+                    –
+                  {% endfor %}
+                </div>
+              </td>
+              <td>
+                <div class="tag-list">
+                  {% for tag in (ioc.tags or [])[:5] %}
+                    <span class="tag-chip">{{ tag }}</span>
+                  {% else %}
+                    –
+                  {% endfor %}
+                </div>
+              </td>
+              <td style="white-space:nowrap;font-size:12px">
+                {{ (ioc.first_seen or '')[:10] or '–' }}
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="8" class="empty-state">No {{ tier }} severity IOCs for this period.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+  {% endmacro %}
+
+  <div class="section-title">
+    <span class="dot dot-high"></span> High Severity Indicators
+    <span style="color:#f85149;font-size:13px">({{ summary.high }})</span>
+  </div>
+  {{ ioc_table(high_iocs, "high") }}
+
+  <div class="section-title">
+    <span class="dot dot-medium"></span> Medium Severity Indicators
+    <span style="color:#d29922;font-size:13px">({{ summary.medium }})</span>
+  </div>
+  {{ ioc_table(medium_iocs, "medium") }}
+
+  <div class="section-title">
+    <span class="dot dot-low"></span> Low Severity Indicators
+    <span style="color:#3fb950;font-size:13px">({{ summary.low }})</span>
+  </div>
+  {{ ioc_table(low_iocs, "low") }}
+
+  <!-- ── Source + Type Breakdown ───────────────────────────────────────── -->
+  <div class="section-title" style="margin-top:10px">
+    <span class="dot dot-all"></span> Feed Source Breakdown
+  </div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:36px">
+    {% for src, count in summary.by_source.items() %}
+    <div class="card" style="min-width:160px;text-align:center;padding:16px">
+      <div class="card-number" style="font-size:28px;color:#00b4d8">{{ count }}</div>
+      <div class="card-label">{{ src }}</div>
+    </div>
+    {% else %}
+    <p style="color:#484f58">No feed data available.</p>
+    {% endfor %}
+  </div>
+
+</main>
+
+<footer>
+  Generated by <a href="#">CTIA — Automated Threat Intelligence Aggregator</a>
+  &nbsp;·&nbsp;
+  Report for {{ date }}
+  &nbsp;·&nbsp;
+  {{ generated_at }}
+</footer>
+
+</body>
+</html>

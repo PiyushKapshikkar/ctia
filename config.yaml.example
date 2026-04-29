@@ -1,0 +1,27 @@
+apis:
+  otx:
+    key: "PASTE_YOUR_OTX_KEY_HERE"
+    base_url: "https://otx.alienvault.com"
+    lookback_days: 1
+
+  urlhaus:
+    # Register free at: https://auth.abuse.ch/
+    key: "PASTE_YOUR_URLHAUS_KEY_HERE"
+
+  abuseipdb:
+    key: "PASTE_YOUR_ABUSEIPDB_KEY_HERE"
+    confidence_min: 90
+    limit: 500
+
+  virustotal:
+    key: "PASTE_YOUR_VT_KEY_HERE"
+    rate_limit_per_min: 4
+    daily_limit: 500
+
+settings:
+  db_path: "data/iocs.db"
+  report_dir: "reports/"
+  log_dir: "logs/"
+  log_level: "INFO"
+  severity_high: 7
+  severity_medium: 4
